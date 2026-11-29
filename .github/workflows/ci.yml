@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: lint + typecheck + test (python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: ${{ matrix.python }}
+      - name: make test (ruff + mypy --strict + pytest with 100% line and branch coverage gate)
+        run: make test
+
+  generated:
+    name: generated code matches definitions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.14"
+      - name: make check-generated
+        run: make check-generated
+
+  package:
+    name: build and smoke-test the wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.14"
+      - run: make build
+      # Installs the wheel into a clean environment outside the source tree,
+      # so the check cannot pass by importing src/ instead of the package.
+      - name: Install the wheel and run the CLI
+        run: |
+          uv venv /tmp/wheel-env
+          VIRTUAL_ENV=/tmp/wheel-env uv pip install dist/*.whl
+          cd /tmp
+          /tmp/wheel-env/bin/holidays-py on 2024-12-25 --regions us | grep -q "Christmas Day"
+          /tmp/wheel-env/bin/python -c "import holidays_py; print(holidays_py.__version__)"
