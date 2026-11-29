@@ -1,0 +1,5 @@
+# Python Holidays CHANGELOG
+
+## 1.0.0
+
+* Initial release of the Python port, shipping [v9.3.0 definitions](https://github.com/holidays/definitions/releases/tag/v9.3.0), in parity with the Ruby `holidays` gem [11.8.0](https://rubygems.org/gems/holidays/versions/11.8.0) and [go-holidays v1.2.0](https://github.com/holidays/go-holidays/releases/tag/v1.2.0).
