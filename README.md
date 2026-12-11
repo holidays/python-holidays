@@ -1,8 +1,8 @@
 # python-holidays
 
-> **Not ready for use.** holidays-py is under development and has not been
-> released. It is not on PyPI, and its API may change without notice. Please
-> don't depend on it yet.
+> **Not ready for use.** holidays-py is under development. Its 0.x versions
+> are published for testing only, and its API may change without notice.
+> Please don't depend on it yet.
 
 A Python library for working with statutory and other holidays.
 
@@ -25,8 +25,11 @@ package on PyPI, and the two can be installed side by side.
 
 ## Installation
 
-holidays-py is not published yet. Once it is, the distribution will be
-`holidays-py` and the import name `holidays_py`.
+```bash
+pip install holidays-py
+```
+
+The distribution is `holidays-py` and the import name is `holidays_py`.
 
 ## Tested versions
 

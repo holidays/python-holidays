@@ -1,0 +1,136 @@
+name: Release
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: ["main"]
+permissions:
+  contents: read
+jobs:
+  # check runs after every successful CI on main and decides whether there is
+  # anything to release. It needs no approval, so merges that do not bump the
+  # version never ask for one.
+  check:
+    runs-on: ubuntu-latest
+    # workflow_run's branches filter matches the head branch name of the CI
+    # run, which a fork PR from a branch called main also matches. Only a push
+    # to main in this repository may start a release.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.repository == 'holidays/python-holidays'
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      published: ${{ steps.pypi.outputs.published }}
+      tagged: ${{ steps.tag.outputs.tagged }}
+    steps:
+      # Read exactly the commit CI tested, not whatever main is now.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Extract version from _version.py
+        id: version
+        run: |
+          VERSION=$(grep -oP '__version__ = "\K[^"]+' src/holidays_py/_version.py)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Detected version: $VERSION"
+      - name: Check if version is already on PyPI
+        id: pypi
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://pypi.org/pypi/holidays-py/${VERSION}/json")
+          if [ "$HTTP_STATUS" = "200" ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "Version ${VERSION} is already on PyPI"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "Version ${VERSION} is not on PyPI (HTTP ${HTTP_STATUS})"
+          fi
+      - name: Check if the GitHub release exists
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.version.outputs.version }}" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "tagged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tagged=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # publish uploads to PyPI through trusted publishing: this workflow and the
+  # pypi environment are registered as a trusted publisher of holidays-py, so
+  # no API token is stored in the repository. The pypi environment requires a
+  # reviewer's approval, so nothing is uploaded until someone approves the job.
+  publish:
+    needs: check
+    if: needs.check.outputs.published == 'false'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/holidays-py/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+      - name: Build package
+        run: make build
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  # release tags the version and creates its GitHub release once the version
+  # is on PyPI. It also runs when the version was already published but never
+  # tagged, so such a version is healed on the next run.
+  release:
+    needs: [check, publish]
+    if: >-
+      always() &&
+      needs.check.result == 'success' &&
+      needs.check.outputs.tagged == 'false' &&
+      (needs.publish.result == 'success' || needs.check.outputs.published == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Create git tag and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ needs.check.outputs.version }}"
+          TAG="v${VERSION}"
+
+          # The release notes are the CHANGELOG section for this version. Its
+          # absence means the CHANGELOG was not updated, which Changelog Check
+          # should already have caught, so fail rather than publish empty notes.
+          NOTES=$(awk -v ver="## ${VERSION}" '
+            $0 == ver { found = 1; next }
+            /^## / { if (found) exit }
+            found { print }
+          ' CHANGELOG.md | sed '/^$/d')
+
+          if [ -z "$NOTES" ]; then
+            echo "ERROR: no '## ${VERSION}' section found in CHANGELOG.md"
+            exit 1
+          fi
+
+          # Versions below 1.0.0 are not ready for use, so mark them as
+          # pre-releases on GitHub.
+          PRERELEASE=()
+          case "$VERSION" in
+            0.*) PRERELEASE=(--prerelease) ;;
+          esac
+
+          gh release create "$TAG" \
+            --target "${{ github.event.workflow_run.head_sha }}" \
+            --title "$TAG" \
+            --notes "$NOTES" \
+            "${PRERELEASE[@]}"
+          echo "Created ${TAG} at ${{ github.event.workflow_run.head_sha }}"

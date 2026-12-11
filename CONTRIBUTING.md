@@ -163,11 +163,15 @@ make parity
 
 ## Releasing
 
-holidays-py is not published yet, and nothing in this repository publishes
-it. When a version changes, bump `__version__` in
-`src/holidays_py/_version.py` and add a matching `## X.Y.Z` section at the top
-of `CHANGELOG.md` in the same PR (the Changelog Check workflow requires them to
-agree).
+Bump `__version__` in `src/holidays_py/_version.py` and add a matching
+`## X.Y.Z` section at the top of `CHANGELOG.md` in the same PR (the Changelog
+Check workflow requires them to agree). Once that merges and CI passes on
+`main`, the Release workflow sees the new version and waits for a maintainer to
+approve its publish job (the `pypi` environment requires a reviewer). After
+approval it uploads the package to PyPI, tags `vX.Y.Z`, and creates the GitHub
+release with the CHANGELOG section as its notes. Versions below 1.0.0 are
+marked as pre-releases on GitHub. A merge that does not change the version
+publishes nothing and asks for no approval.
 
 ## Local development helpers
 
