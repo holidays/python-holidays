@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: true
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
       - name: make test (ruff + mypy --strict + pytest with 100% line and branch coverage gate)
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: true
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.14"
       - name: make check-generated
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.14"
       - run: make build
