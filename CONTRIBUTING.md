@@ -163,11 +163,11 @@ make parity
 
 ## Releasing
 
-Bump `__version__` in `src/holidays_py/_version.py` and add a matching
-`## X.Y.Z` section at the top of `CHANGELOG.md` in the same PR (the Changelog
-Check workflow requires them to agree). Once that merges and CI passes on
-`main`, the Release workflow tags `vX.Y.Z`, publishes the GitHub release with
-the CHANGELOG section as its notes, and uploads the package to PyPI.
+holidays-py is not published yet, and nothing in this repository publishes
+it. When a version changes, bump `__version__` in
+`src/holidays_py/_version.py` and add a matching `## X.Y.Z` section at the top
+of `CHANGELOG.md` in the same PR (the Changelog Check workflow requires them to
+agree).
 
 ## Local development helpers
 
