@@ -1,6 +1,6 @@
 UV              ?= uv
 RUN             := $(UV) run --frozen
-DEFS_TAG        ?= v9.3.0
+DEFS_TAG        ?= v9.4.0
 
 .PHONY: test lint typecheck pytest generate check-generated update-definitions build clean
 

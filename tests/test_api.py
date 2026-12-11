@@ -232,7 +232,7 @@ class TestRegions:
     def test_available_regions_are_sorted_and_complete(self) -> None:
         regions = holidays_py.available_regions()
         assert regions == sorted(regions)
-        assert len(regions) == 290
+        assert len(regions) == 291
         assert {"us", "us_ca", "gb_eng", "no", "is", "in"} <= set(regions)
 
     def test_region_name(self) -> None:

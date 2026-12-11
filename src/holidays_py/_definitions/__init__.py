@@ -4,7 +4,7 @@
 
 import importlib
 
-# Generated from holidays/definitions v9.3.0.
+# Generated from holidays/definitions v9.4.0.
 COUNTRIES = (
     'ar',
     'at',
@@ -38,6 +38,7 @@ COUNTRIES = (
     'hk',
     'hr',
     'hu',
+    'id',
     'ie',
     'il',
     'in',
