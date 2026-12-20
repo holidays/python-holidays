@@ -32,6 +32,7 @@ dependencies = ["PyYAML>=6.0"]
 [project.urls]
 Homepage = "https://github.com/holidays/python-holidays"
 Source = "https://github.com/holidays/python-holidays"
+Issues = "https://github.com/holidays/python-holidays/issues"
 Changelog = "https://github.com/holidays/python-holidays/blob/main/CHANGELOG.md"
 Definitions = "https://github.com/holidays/definitions"
 
@@ -60,7 +61,9 @@ packages = ["src/holidays_py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--strict-markers", "--import-mode=importlib"]
+addopts = ["--strict-config", "--strict-markers", "--import-mode=importlib"]
+filterwarnings = ["error"]
+xfail_strict = true
 pythonpath = ["."]
 
 [tool.coverage.run]
