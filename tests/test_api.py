@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import datetime as dt
+from pathlib import Path
 
 import pytest
 
 import holidays_py
 from holidays_py import Holiday, _cache
+from holidays_py._generator.__main__ import select_input_files
+from holidays_py._generator.parse import parse_region_file
 
 D = dt.date
+DEFINITIONS = Path(__file__).parent.parent / "definitions"
 
 
 def names(hs: list[Holiday]) -> list[str]:
@@ -230,10 +234,14 @@ class TestAnyHolidaysDuringWorkWeek:
 
 class TestRegions:
     def test_available_regions_are_sorted_and_complete(self) -> None:
-        regions = holidays_py.available_regions()
-        assert regions == sorted(regions)
-        assert len(regions) == 291
-        assert {"us", "us_ca", "gb_eng", "no", "is", "in"} <= set(regions)
+        defined = {
+            region
+            for path in select_input_files(DEFINITIONS, "")
+            for rule in parse_region_file(path.stem, path.read_bytes()).rules
+            for region in rule.regions
+        }
+        assert defined, "definitions/ is empty, run: git submodule update --init definitions"
+        assert holidays_py.available_regions() == sorted(defined)
 
     def test_region_name(self) -> None:
         assert holidays_py.region_name("gb_sct") == "Scotland"
