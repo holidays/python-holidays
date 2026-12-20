@@ -76,6 +76,9 @@ import datetime as dt
 import holidays_py
 ```
 
+You can also import names directly, for example
+`from holidays_py import Holiday, between`.
+
 This library offers multiple ways to check for holidays for a variety of
 scenarios. Each lookup returns a list of `holidays_py.Holiday`, sorted by date
 and then name. A `Holiday` has a `date`, a `name`, the `regions` of the
