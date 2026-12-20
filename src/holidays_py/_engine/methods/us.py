@@ -16,26 +16,6 @@ from holidays_py._calc.dates import (
 from holidays_py._engine.methods._util import nth_weekday
 from holidays_py._engine.registry import MethodArgs, register_method
 
-_ROSH_HASHANAH = {
-    2014: dt.date(2014, 9, 25),
-    2015: dt.date(2015, 9, 14),
-    2016: dt.date(2016, 10, 3),
-    2017: dt.date(2017, 9, 21),
-    2018: dt.date(2018, 9, 10),
-    2019: dt.date(2019, 9, 30),
-    2020: dt.date(2020, 9, 19),
-}
-
-_YOM_KIPPUR = {
-    2014: dt.date(2014, 10, 4),
-    2015: dt.date(2015, 9, 23),
-    2016: dt.date(2016, 10, 12),
-    2017: dt.date(2017, 9, 30),
-    2018: dt.date(2018, 9, 19),
-    2019: dt.date(2019, 10, 9),
-    2020: dt.date(2020, 9, 28),
-}
-
 
 def _christmas_eve_holiday(a: MethodArgs) -> dt.date | None:
     if a.date is None:
@@ -110,8 +90,6 @@ def _independence_day(a: MethodArgs) -> dt.date | None:
 
 
 register_method("christmas_eve_holiday", _christmas_eve_holiday)
-register_method("rosh_hashanah", lambda a: _ROSH_HASHANAH.get(a.year))
-register_method("yom_kippur", lambda a: _YOM_KIPPUR.get(a.year))
 register_method("georgia_state_holiday", _georgia_state_holiday)
 register_method("lee_jackson_day", _lee_jackson_day)
 register_method("election_day", lambda a: _election_day(a.year))
