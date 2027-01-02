@@ -41,7 +41,10 @@ def test_between(capsys: pytest.CaptureFixture[str]) -> None:
 def test_year(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = run(capsys, "year", "2024", "--regions", "us")
     assert code == 0
-    assert len(out.splitlines()) == 10
+    lines = out.splitlines()
+    assert lines[0] == "2024-01-01\tNew Year's Day\tus"
+    assert "2024-07-04\tIndependence Day\tus" in lines
+    assert lines[-1] == "2024-12-25\tChristmas Day\tus"
 
 
 def test_next(capsys: pytest.CaptureFixture[str]) -> None:
