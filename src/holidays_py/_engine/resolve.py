@@ -14,7 +14,7 @@ from holidays_py._errors import HolidaysError
 
 @dataclass(frozen=True, slots=True)
 class Resolved:
-    """Resolved is one rule resolved for one year."""
+    """Resolved is one holiday resolved for one year."""
 
     date: dt.date
     name: str
@@ -22,26 +22,21 @@ class Resolved:
     informal: bool
 
 
-_Signature = tuple[object, ...]
-
-
 def resolve_year(
     year: int, regions: tuple[str, ...], *, informal: bool, observed: bool
 ) -> list[Resolved]:
     """resolve_year returns the holidays the registered rules give for year.
 
-    regions must already be normalized (see holidays_py._api). Rules that are
-    identical except for their regions are deduplicated, keeping the first, so
-    a multi-region request whose regions each define the same holiday (for
-    example informal Easter Sunday in both us and ca) yields it once. Two
-    definitions merge only when every field but regions matches (see
-    _signature), so for example us's informal Good Friday and the formal
-    us-states Good Friday stay distinct.
+    regions must already be normalized (see holidays_py._api). A holiday may
+    be defined across several rules (for example one rule per group of
+    subregions, or informal Easter Sunday in both us and ca), so rules that
+    give the same name on the same final date become one Resolved, at the
+    first rule's position. Its regions are the union of theirs, in first-seen
+    order, and it is informal only when every one of those rules is.
 
     An error from a rule's method propagates with a note naming the rule.
     """
-    out: list[Resolved] = []
-    seen: set[_Signature] = set()
+    merged: dict[tuple[dt.date, str], Resolved] = {}
     for rule in registry.matching_rules(regions):
         if not rule.applies_in(year):
             continue
@@ -62,33 +57,15 @@ def resolve_year(
                 raise
             if date is None:
                 continue
-        key = _signature(rule)
-        if key in seen:
+        key = (date, rule.name)
+        is_informal = rule.type == INFORMAL
+        found = merged.get(key)
+        if found is None:
+            merged[key] = Resolved(date, rule.name, rule.regions, is_informal)
             continue
-        seen.add(key)
-        out.append(Resolved(date, rule.name, rule.regions, rule.type == INFORMAL))
-    return out
-
-
-def _signature(r: HolidayRule) -> _Signature:
-    # Month is part of the identity because definitions are bucketed per
-    # month, so two rules in different months never collide even when every
-    # other field matches (wa's first-Monday-of-March Labour Day and
-    # act/nsw/sa's first-Monday-of-October Labour Day). Regions are left out
-    # on purpose, so rules that differ only by region collapse to one result.
-    return (
-        r.month,
-        r.name,
-        r.wday,
-        r.mday,
-        r.week,
-        r.function,
-        r.function_modifier,
-        r.type,
-        r.observed,
-        r.year_ranges,
-        r.excluded_regions,
-    )
+        union = tuple(dict.fromkeys(found.regions + rule.regions))
+        merged[key] = Resolved(date, rule.name, union, found.informal and is_informal)
+    return list(merged.values())
 
 
 def compute_date(rule: HolidayRule, year: int) -> dt.date | None:

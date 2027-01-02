@@ -8,9 +8,10 @@ from collections.abc import Iterator
 import pytest
 
 from holidays_py import HolidaysError
-from holidays_py._definition import INFORMAL, HolidayRule, YearRange, YearRangeKind
+from holidays_py._definition import FORMAL, INFORMAL, HolidayRule, YearRange, YearRangeKind
 from holidays_py._engine import registry
 from holidays_py._engine.resolve import (
+    Resolved,
     apply_observed,
     compute_date,
     requested_region,
@@ -116,12 +117,49 @@ class TestResolveYear:
             resolve([rule(name="Broken", observed="zz_engine_missing")], country, observed=True)
         assert exc.value.__notes__ == ["while resolving rule 'Broken' observed=zz_engine_missing"]
 
-    def test_merges_rules_that_differ_only_by_region(self, country: str) -> None:
-        registry.register_country(country, [rule(regions=("zz",)), rule(regions=("zz_a",))])
-        assert len(resolve_year(2024, ("zz_a",), informal=False, observed=False)) == 1
+    def test_merges_regions_in_first_seen_order_at_the_first_rules_position(
+        self, country: str
+    ) -> None:
+        rules = [
+            rule(regions=("zz",), excluded_regions=("zz_a",)),
+            rule(name="Other"),
+            rule(regions=("zz_a", "zz")),
+            rule(regions=("zz_b",), mday=0, week=1, wday=2),
+        ]
+        registry.register_country(country, rules)
+        assert resolve_year(2024, ("zz_",), informal=False, observed=False) == [
+            Resolved(D(2024, 1, 2), "Rule", ("zz", "zz_a", "zz_b"), False),
+            Resolved(D(2024, 1, 2), "Other", ("zz",), False),
+        ]
 
-    def test_keeps_rules_that_differ_otherwise(self, country: str) -> None:
-        assert len(resolve([rule(), rule(type=INFORMAL)], country, informal=True)) == 2
+    def test_keeps_the_same_name_on_different_dates_apart(self, country: str) -> None:
+        assert resolve([rule(), rule(mday=3)], country) == [
+            (D(2024, 1, 2), "Rule"),
+            (D(2024, 1, 3), "Rule"),
+        ]
+
+    def test_merges_by_the_observed_date(self, country: str) -> None:
+        rules = [
+            rule(regions=("zz_a",), mday=6, observed="to_monday_if_weekend"),
+            rule(regions=("zz_b",), mday=6),
+            rule(regions=("zz_c",), mday=8),
+        ]
+        registry.register_country(country, rules)
+        assert resolve_year(2024, ("zz_",), informal=False, observed=True) == [
+            Resolved(D(2024, 1, 8), "Rule", ("zz_a", "zz_c"), False),
+            Resolved(D(2024, 1, 6), "Rule", ("zz_b",), False),
+        ]
+
+    @pytest.mark.parametrize(
+        ("first", "second", "want"),
+        [(INFORMAL, FORMAL, False), (FORMAL, INFORMAL, False), (INFORMAL, INFORMAL, True)],
+    )
+    def test_a_merged_holiday_is_informal_only_when_every_rule_is(
+        self, country: str, first: int, second: int, want: bool
+    ) -> None:
+        registry.register_country(country, [rule(type=first), rule(type=second)])
+        (got,) = resolve_year(2024, ("zz",), informal=True, observed=False)
+        assert got.informal is want
 
 
 class TestComputeDate:

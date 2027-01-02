@@ -113,9 +113,11 @@ class TestBetween:
         hs = holidays_py.between(D(2021, 12, 31), D(2021, 12, 31), "us", observed=True)
         assert names(hs) == ["New Year's Day"]
 
-    def test_deduplicates_a_holiday_shared_by_several_requested_regions(self) -> None:
-        hs = holidays_py.on(D(2024, 3, 31), ["us", "ca"], informal=True)
+    def test_returns_a_holiday_defined_for_several_requested_regions_once(self) -> None:
+        hs = holidays_py.between(D(2024, 3, 29), D(2024, 3, 31), ["us", "ca"], informal=True)
         assert names(hs).count("Easter Sunday") == 1
+        # Good Friday is informal in us and formal in some states and in ca.
+        assert names(hs).count("Good Friday") == 1
 
     def test_skips_a_look_ahead_year_past_the_lunar_tables(self) -> None:
         hs = holidays_py.between(D(2100, 1, 1), D(2100, 12, 31), "kr")
